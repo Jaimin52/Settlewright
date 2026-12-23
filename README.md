@@ -1,5 +1,12 @@
 # Settlewright
 
+[![CI](https://github.com/Jaimin52/Settlewright/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Jaimin52/Settlewright/actions/workflows/verify.yml)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
+
 Settlewright helps a finance team answer a simple question. **Did the bank deposit match what customers paid, after fees and refunds?** It compares invoices, payment records and bank deposits, flags differences and preserves the evidence behind each review.
 
 Built with React, TypeScript, Node.js and PostgreSQL. The offline demo uses SQLite. All payments are simulated in INR.
