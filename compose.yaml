@@ -1,0 +1,121 @@
+name: settlewright
+services:
+  mailpit:
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    ports:
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_MAX_MESSAGES: 100
+      MP_MAX_AGE: 1h
+    healthcheck:
+      test: ["CMD","/mailpit","readyz"]
+      interval: 4s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+  db:
+    shm_size: 256mb
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: ${SW_DATABASE:-settlewright}
+      POSTGRES_PASSWORD: ${PG_ROOT_PASSWORD:?Run node scripts/setup.mjs first}
+      RF_APP_PASSWORD: ${RF_APP_PASSWORD:?Run node scripts/setup.mjs first}
+    volumes:
+      - payments:/var/lib/postgresql/data
+      - ./scripts/init-db.sh:/docker-entrypoint-initdb.d/10-settlewright.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -h 127.0.0.1 -U postgres -d $$POSTGRES_DB"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  migrate:
+    image: postgres:17-bookworm
+    user: postgres
+    environment:
+      PGHOST: db
+      PGDATABASE: ${SW_DATABASE:-settlewright}
+      PGUSER: postgres
+      PGPASSWORD: ${PG_ROOT_PASSWORD:?Run node scripts/setup.mjs first}
+    volumes:
+      - ./scripts/migrate.sql:/migration/scripts/migrate.sql:ro
+      - ./backend/schema.sql:/migration/backend/schema.sql:ro
+      - ./scripts/migrations:/migration/scripts/migrations:ro
+    command: ["psql", "-X", "-f", "/migration/scripts/migrate.sql"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+  app:
+    build: .
+    environment:
+      NODE_ENV: development
+      RF_MAIL_MODE: mailpit
+      RF_AUTH_SECRET: ${RF_AUTH_SECRET:?Run node scripts/setup.mjs first}
+      DATABASE_URL: postgresql://rf_app:${RF_APP_PASSWORD}@db:5432/${SW_DATABASE:-settlewright}
+      RF_DEMO: ${RF_DEMO:-1}
+      RF_REQUIRE_OWNER_MFA: ${RF_REQUIRE_OWNER_MFA:-0}
+      RF_LOKI_URL: ${RF_LOKI_URL:-}
+      RF_LAB: ${RF_LAB:-1}
+      RF_HOOK_SECRET: ${RF_HOOK_SECRET:-}
+      RF_HOOK_ORG: ${RF_HOOK_ORG:-}
+      RF_METRICS_TOKEN: ${RF_METRICS_TOKEN:-}
+      RF_GATEWAY_ORG: ${RF_GATEWAY_ORG:-}
+      STRIPE_TEST_KEY: ${STRIPE_TEST_KEY:-}
+      RAZORPAY_TEST_ID: ${RAZORPAY_TEST_ID:-}
+      RAZORPAY_TEST_SECRET: ${RAZORPAY_TEST_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+    stop_grace_period: 25s
+    ports:
+      - "127.0.0.1:4280:4280"
+    volumes:
+      - training:/app/data
+    restart: unless-stopped
+  restore:
+    profiles: ["recovery"]
+    image: postgres:17-bookworm
+    user: postgres
+    entrypoint: ["bash", "/restore.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGDATABASE: postgres
+      PGPASSWORD: ${PG_ROOT_PASSWORD:?Run node scripts/setup.mjs first}
+    volumes:
+      - snapshots:/snapshots:ro
+      - backup_keys:/keys:ro
+      - ./scripts/restore.sh:/restore.sh:ro
+  backup:
+    image: postgres:17-bookworm
+    entrypoint: ["bash", "/vault.sh"]
+    environment:
+      PGDATABASE: ${SW_DATABASE:-settlewright}
+      PGPASSWORD: ${RF_APP_PASSWORD:?Run node scripts/setup.mjs first}
+    volumes:
+      - snapshots:/var/lib/postgresql/data
+      - ./scripts/vault.sh:/vault.sh:ro
+      - backup_keys:/keys
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","bash","/vault.sh","check"]
+      interval: 30s
+      start_period: 15s
+      start_interval: 2s
+      timeout: 8s
+      retries: 3
+    restart: unless-stopped
+volumes:
+  payments:
+  training:
+  snapshots:
+  backup_keys:

@@ -1,0 +1,24 @@
+name: Verify Settlewright
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+      - run: npm ci --no-audit --no-fund
+      - run: npm run audit:deps
+      - run: npm run format:check
+      - run: npm run check
+      - run: npm run build
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run browser
+      - run: npm run verify:docker
+      - run: npm run verify:readiness
+      - run: npm run scan:image

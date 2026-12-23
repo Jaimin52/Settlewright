@@ -1,0 +1,4 @@
+id,merchant,provider,amount,fee,expected_refund,internal,created,batch
+WEB-901,Acme,Razorpay,100000,2000,0,paid,2026-01-01T08:00:00Z,SET-101
+WEB-902,Acme,Razorpay,50000,1000,10000,paid,2026-01-01T08:01:00Z,SET-101
+WEB-903,Acme,Razorpay,30000,600,0,paid,2026-01-01T08:02:00Z,SET-102

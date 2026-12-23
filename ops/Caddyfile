@@ -1,0 +1,13 @@
+{
+  admin off
+  auto_https disable_redirects
+  skip_install_trust
+}
+https://localhost {
+  tls internal
+  @private path /metrics
+  respond @private 404
+  reverse_proxy app:4280 {
+    header_up X-Real-IP {remote_host}
+  }
+}

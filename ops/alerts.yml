@@ -1,0 +1,19 @@
+groups:
+  - name: settlewright
+    rules:
+      - alert: ApplicationDown
+        expr: up{job="settlewright"} == 0
+        for: 30s
+      - alert: WorkerLeaseExpired
+        expr: settlewright_stale_runs > 0
+        for: 1m
+      - alert: DeliveryBacklog
+        expr: settlewright_pending_codes > 0
+        for: 5m
+      - alert: ServerErrors
+        expr: increase(settlewright_http_errors_total[5m]) > 2
+      - alert: LogDeliveryFailures
+        expr: increase(settlewright_logs_dropped_total[5m]) > 0
+      - alert: DatabaseContention
+        expr: settlewright_postgres_lock_waiters > 0
+        for: 1m

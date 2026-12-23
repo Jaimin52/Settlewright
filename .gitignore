@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+data/
+*.sqlite*
+*.log
+*.db*
+*.dump
+*.gpg
+*.key
+*.pem
+*.zip
+.DS_Store
+Thumbs.db

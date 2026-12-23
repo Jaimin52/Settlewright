@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: Settlewright
+    type: file
+    disableDeletion: true
+    options:
+      path: /dashboards

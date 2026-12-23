@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --set=app_password="$RF_APP_PASSWORD" <<'SQL'
+CREATE ROLE rf_app LOGIN PASSWORD :'app_password' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO rf_app;
+GRANT CONNECT ON DATABASE :"DBNAME" TO rf_app;
+SQL

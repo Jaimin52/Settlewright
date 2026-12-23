@@ -1,0 +1,15 @@
+services:
+  backup:
+    restart: "no"
+  mailpit:
+    ports: !override
+      - "127.0.0.1::8025"
+    restart: "no"
+  db:
+    ports:
+      - "127.0.0.1::5432"
+    restart: "no"
+  app:
+    ports: !override
+      - "127.0.0.1::4280"
+    restart: "no"

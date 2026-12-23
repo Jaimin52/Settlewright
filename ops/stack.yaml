@@ -1,0 +1,73 @@
+name: settlewright-ops
+services:
+  app:
+    ports: !reset []
+    environment:
+      RF_DEMO: "0"
+      RF_LAB: "0"
+      RF_HTTPS: "1"
+      RF_TRUST_PROXY: "1"
+      RF_REQUIRE_OWNER_MFA: "1"
+      RF_LOKI_URL: http://loki:3100/loki/api/v1/push
+      RF_EDGE_HOST: localhost:${RF_EDGE_PORT:-4443}
+      RF_HOOK_SECRET: ""
+      RF_HOOK_ORG: ""
+      GOOGLE_CLIENT_ID: ""
+      GOOGLE_CLIENT_SECRET: ""
+      RF_GATEWAY_ORG: ""
+      STRIPE_TEST_KEY: ""
+      RAZORPAY_TEST_SECRET: ""
+      RAZORPAY_TEST_ID: ""
+  mailpit:
+    ports: !override ["127.0.0.1:${RF_INBOX_PORT:-8026}:8025"]
+  edge:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    ports: ["127.0.0.1:${RF_EDGE_PORT:-4443}:443"]
+    volumes:
+      - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      app: {condition: service_healthy}
+  prometheus:
+    image: prom/prometheus:v3.13.7@sha256:51c6c8c4b7866c76507995b1a16559e32ea8e96a75f77aba60d681ff40a973b9
+    environment:
+      TOKEN: ${RF_METRICS_TOKEN:?Generate monitoring credentials first}
+    entrypoint: ["/bin/sh","-ec"]
+    command:
+      - |
+        umask 077
+        printf %s "$$TOKEN" > /tmp/rf-token
+        unset TOKEN
+        exec /bin/prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.retention.time=7d --storage.tsdb.retention.size=512MB
+    volumes:
+      - ./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - metrics:/prometheus
+  loki:
+    image: grafana/loki:3.6.24@sha256:d17f748c4d41d613de015ffff0c1625f135dd1a0c21a2df88541c7448c4b043c
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    volumes:
+      - ./ops/loki.yml:/etc/loki/local-config.yaml:ro
+      - logs:/loki
+  grafana:
+    image: grafana/grafana:13.0.16@sha256:5cf32674cdaa0bea5946ed2cfa4aa99ed7dc14e1665f365d6b45828e1c3d6e29
+    ports: ["127.0.0.1:${RF_GRAFANA_PORT:-3300}:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${RF_GRAFANA_PASSWORD:?Generate monitoring credentials first}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/settlewright.json
+    volumes:
+      - dashboards:/var/lib/grafana
+      - ./ops/datasources.yml:/etc/grafana/provisioning/datasources/settlewright.yml:ro
+      - ./ops/provider.yml:/etc/grafana/provisioning/dashboards/settlewright.yml:ro
+      - ./ops/dashboard.json:/dashboards/settlewright.json:ro
+volumes:
+  certificates:
+  dashboards:
+  metrics:
+  logs:

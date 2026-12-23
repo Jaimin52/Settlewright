@@ -1,0 +1,48 @@
+{
+  "name": "settlewright",
+  "version": "2.0.0",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=24.14"
+  },
+  "scripts": {
+    "start": "node server.ts",
+    "local": "node server.ts --local",
+    "build": "node build.mjs",
+    "format": "prettier --write server.ts \"backend/*.ts\" \"web/**/*.{ts,tsx,css}\" \"lab/**/*.ts\" \"tests/*.{test.ts,mjs,cjs,k6.js}\" \"scripts/{scan,ops,docker}.mjs\"",
+    "format:check": "prettier --check server.ts \"backend/*.ts\" \"web/**/*.{ts,tsx,css}\" \"lab/**/*.ts\" \"tests/*.{test.ts,mjs,cjs,k6.js}\" \"scripts/{scan,ops,docker}.mjs\"",
+    "check": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts",
+    "browser": "node tests/browser.cjs",
+    "load": "node tests/load.mjs",
+    "preverify:docker": "npm run build",
+    "verify:docker": "node tests/compose.mjs",
+    "audit:deps": "npm audit --audit-level=high",
+    "scan:image": "node scripts/scan.mjs",
+    "verify:readiness": "node tests/readiness.mjs",
+    "ops:up": "node scripts/ops.mjs up",
+    "ops:stop": "node scripts/ops.mjs stop"
+  },
+  "dependencies": {
+    "google-auth-library": "11.4.1",
+    "otpauth": "9.6.0",
+    "pg": "8.16.3"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource-variable/manrope": "5.3.2",
+    "@types/node": "25.0.3",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "esbuild": "0.27.2",
+    "lucide-react": "0.562.0",
+    "playwright": "1.60.0",
+    "prettier": "2.5.1",
+    "qrcode": "1.5.4",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,0 +1,18 @@
+services:
+  db:
+    ports: ["127.0.0.1::5432"]
+  prometheus:
+    ports: ["127.0.0.1::9090"]
+  loki:
+    ports: ["127.0.0.1::3100"]
+  load:
+    profiles: ["load"]
+    image: grafana/k6:1.8.3@sha256:2cd9cd09e4119340a122aaf06f30cf3009c19db23b87954909fba0d3eda58e08
+    environment:
+      VUS: ${RF_VUS:-10}
+      SESSIONS: ${RF_TEST_SESSIONS:-}
+      EDGE_HOST: localhost:${RF_EDGE_PORT}
+      K6_NO_USAGE_REPORT: "true"
+    volumes:
+      - ./tests/load.k6.js:/work/load.js:ro
+    command: ["run", "--quiet", "/work/load.js"]
